@@ -31,25 +31,18 @@ def smart_assert_equal(actual, expected, path=""):
                 continue
             smart_assert_equal(getattr(actual, field.name), getattr(expected, field.name), path=f"{path}.{field.name}")
         return
-    if isinstance(actual, pd.Series):
-        try:
-            np.array_equal(actual.values, expected.values)
-        except AssertionError as e:
-            raise AssertionError(e.args[0] + f"\npath: {path}")
-        return
-    if isinstance(actual, pd.DataFrame):
-        try:
-            np.array_equal(actual.values, expected.values)
-        except AssertionError as e:
-            raise AssertionError(e.args[0] + f"\npath: {path}")
+    if isinstance(actual, (pd.Series, pd.DataFrame)):
+        np.testing.assert_array_equal(actual.values, expected.values, err_msg=f"path: {path}")
         return
     if isinstance(actual, list) and isinstance(expected, list):
+        assert len(actual) == len(expected), f"path: {path}"
         for idx in range(len(actual)):
             smart_assert_equal(actual[idx], expected[idx], path=f"{path}[{idx}]")
         return
     if isinstance(actual, dict) and isinstance(expected, dict):
-        for key in set(actual.keys()) | set(expected.keys()):
-            smart_assert_equal(actual.get(key), expected.get(key), path=f"{path}[{key}]")
+        assert actual.keys() == expected.keys(), f"path: {path}"
+        for key in actual:
+            smart_assert_equal(actual[key], expected[key], path=f"{path}[{key}]")
         return
     try:
         np.testing.assert_equal(actual, expected, f"path: {path}")
